@@ -10,6 +10,17 @@ The v0.1 **Deterministic Compute Router** evaluates one task against an explicit
 
 The orchestrator defines the work and controls admission. [Delegist](https://github.com/kousukekikuchi1984/Delegist) handles execution, [Contextist](https://github.com/kousukekikuchi1984/Contextist) preserves continuity, and an independent quality gate decides acceptance.
 
+## Implementation
+
+A zero-dependency Rust library (validation, policy composition, candidate classification and deterministic routing) plus a thin offline CLI:
+
+```sh
+cargo build --release
+./target/release/allocist < contracts/v0.1/examples/selected.input.json
+```
+
+See [CLI replay](docs/cli.md) for input/output, exit codes and determinism. Independent verification lives under `verification/` (routing oracle and host-handoff fixtures).
+
 ## Design and specification
 
 - [Architecture and boundaries](docs/architecture.md)
