@@ -1,0 +1,11 @@
+[package]
+name = "allocist"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+description = "Allocist v0.1 typed input validation library (schema 0.1, algorithm 1)"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+
+[profile.test]
