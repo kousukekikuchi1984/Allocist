@@ -7,7 +7,7 @@
 //! are kept as raw tokens so range checks happen in the structure stage.
 
 use crate::ids::is_valid_id;
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 
 pub(crate) const SCHEMA_VERSION: &str = "0.1";
 pub(crate) const ALGORITHM_VERSION: &str = "1";
@@ -241,7 +241,7 @@ impl Parser {
     fn parse_object(&mut self, depth: usize, segs: &[Seg]) -> Result<Value, ()> {
         self.expect('{')?;
         let mut entries: Vec<(String, Value)> = Vec::new();
-        let mut seen: HashSet<String> = HashSet::new();
+        let mut seen: BTreeSet<String> = BTreeSet::new();
         self.skip_ws();
         if self.peek() == Some('}') {
             self.bump();

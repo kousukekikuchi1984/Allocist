@@ -15,11 +15,11 @@ the same commands from the repository root.
 | Format / lint | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` | Style and zero-warning lint gate |
 | Rust library | `cargo test` | Validation (36), composition (12), eligibility (16), routing (12), CLI (8), doctest (1) |
 | MSRV | `cargo test` on Rust 1.70 (`msrv` job) | Declared `rust-version = "1.70"` actually builds and passes |
-| Frozen examples via real CLI | release binary + `verification/oracle/compare.py` against each published decision in both modes (file-vs-file and oracle-vs-actual) | Production output matches the frozen decisions and the independent oracle |
-| Frozen invalid examples via real CLI | exit code 2 plus `compare.py` against each published invalid document | Invalid input is never turned into a decision |
-| Deliberate-error detection | tampered `resource` in CLI output must fail comparison | The comparison harness detects wrong results (exit != 0), it does not rubber-stamp |
-| Replay determinism | `TZ=Pacific/Kiritimati` vs `TZ=America/New_York` byte comparison (`cmp`) | Output bytes and semantics do not depend on timezone |
-| Independent oracle (issue #9) | `python3 verification/oracle/run_tests.py` (30 tests) | Golden cases, 11,200-combination exhaustion, 600 seeded catalogs, permutations, monotonicity; oracle itself tested against hand-written expectations |
+| Frozen examples via real CLI | release binary + `verification/oracle/compare.py` against each published decision in both modes (file-vs-file and oracle-vs-actual), plus a byte comparison (`cmp`) against the canonically re-serialized expected document (sorted keys, compact separators, single LF) | Production output semantically matches the frozen decisions and the oracle, and is byte-identical to the canonical form |
+| Frozen invalid examples via real CLI | exact exit code 2 plus `compare.py` against each published invalid document | Invalid input is never turned into a decision |
+| Deliberate-error detection | tampered `resource` in CLI output must fail comparison with exit 1 specifically (not merely non-zero) | The comparison harness detects wrong results, it does not rubber-stamp |
+| Replay determinism | `TZ=Pacific/Kiritimati` vs `TZ=America/New_York` byte comparison (`cmp`) on the selected example | Output bytes for that example do not depend on timezone; the general no-clock claim rests on the source audit below |
+| Independent oracle (issue #9) | `python3 verification/oracle/run_tests.py` (31 tests) | Golden cases, 11,200-combination exhaustion, 600 seeded catalogs, permutations, monotonicity; oracle itself tested against hand-written expectations |
 | Host handoff (issue #10) | `python3 verification/host-handoff/run_tests.py` (6 tests, 37 fixture cases) | Admission/revalidation, competing selections, receipt classification, scoped usage, reconciliation, independent acceptance — simulated offline |
 
 The oracle-harness steps in CI are the same commands documented in
@@ -80,7 +80,9 @@ green CI cannot be produced by a comparison that always passes.
   in `verification/host-handoff/README.md`.
 - CI runs on `ubuntu-latest` with stable Rust and the declared MSRV;
   other platforms (macOS/Windows) and older Python versions are not
-  gated.
+  gated. Workflow actions are referenced by major-version tags
+  (`@v4`/`@v5`) and the stable toolchain floats; a new clippy lint
+  on stable already required one fix during this PR's CI tuning.
 
 ## Independent review
 

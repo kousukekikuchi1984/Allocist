@@ -406,6 +406,44 @@ class GoldenCasesTest(unittest.TestCase):
                 [{"code": "BUSY", "metric": "availability"}])],
             {"kind": "Deferred", "blocked": ["B"], "recheck_at": 120})
 
+    def test_attribution_ties_choose_smallest_policy_id(self):
+        # CONTRACT_DENIED: allow excludes B via baseline, deny via aaa.
+        snap = add_resource(base(), "B")
+        snap["policies"]["aaa"] = {
+            "revision": "r1", "scope": "project", "target": "p",
+            "hard": {"deny": ["B"]}}
+        snap["manifest"].append("aaa")
+        got = evaluate(snap)
+        b = [e for e in got["evaluations"] if e["resource"] == "B"][0]
+        self.assertEqual(b["disposition"], "excluded")
+        self.assertEqual(b["reasons"],
+                         [{"code": "CONTRACT_DENIED", "policy": "aaa"}])
+
+        # CAPABILITY_MISSING: baseline and aaa both require tool_use.
+        snap = base()
+        snap["policies"]["baseline"]["hard"]["requires"] = {"tool_use": True}
+        snap["policies"]["aaa"] = {
+            "revision": "r1", "scope": "project", "target": "p",
+            "hard": {"requires": {"tool_use": True}}}
+        snap["manifest"].append("aaa")
+        got = evaluate(snap)
+        self.assertEqual(got["evaluations"][0]["reasons"],
+                         [{"code": "CAPABILITY_MISSING", "policy": "aaa"}])
+
+        # CAP_EXCEEDED: equal caps in baseline and aaa.
+        snap = base()
+        snap["policies"]["baseline"]["hard"]["spend_cap"] = 50
+        snap["policies"]["aaa"] = {
+            "revision": "r1", "scope": "project", "target": "p",
+            "hard": {"spend_cap": 50}}
+        snap["manifest"].append("aaa")
+        snap["resources"]["A"]["charge_control"] = "billing"
+        snap["state"]["resources"]["A"]["ceiling"] = obs(60)
+        got = evaluate(snap)
+        self.assertEqual(
+            got["evaluations"][0]["reasons"],
+            [{"code": "CAP_EXCEEDED", "metric": "ceiling", "policy": "aaa"}])
+
     def test_quota_arithmetic_overflow_is_invalid(self):
         snap = self._quota_snap(5)
         snap["task"]["demand"] = MAX
