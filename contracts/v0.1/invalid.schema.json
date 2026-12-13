@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Allocist 0.1 invalid",
+  "$defs": {},
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "code": {
+            "enum": [
+              "SIZE",
+              "SYNTAX",
+              "DUPLICATE",
+              "VERSION",
+              "SHAPE",
+              "REFERENCE",
+              "MANIFEST",
+              "CONTEXT",
+              "TIME",
+              "UNIT",
+              "OVERFLOW",
+              "CAPABILITY",
+              "SELECTOR"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "code"
+        ]
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "errors"
+  ]
+}

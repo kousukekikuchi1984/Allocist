@@ -1,0 +1,9 @@
+{
+  "schema_version": "0.1",
+  "errors": [
+    {
+      "path": "/evaluated_at",
+      "code": "SHAPE"
+    }
+  ]
+}

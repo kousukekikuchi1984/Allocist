@@ -1,0 +1,34 @@
+{
+  "schema_version": "0.1",
+  "algorithm_version": "1",
+  "snapshot_id": "rejected",
+  "evaluated_at": 100,
+  "catalog_revision": "r1",
+  "task_id": "T1",
+  "policy_revisions": {
+    "baseline": "r2",
+    "terms": "t1"
+  },
+  "evaluations": [
+    {
+      "resource": "A",
+      "evidence": [
+        "availability",
+        "discovery"
+      ],
+      "disposition": "excluded",
+      "reasons": [
+        {
+          "code": "ASSURANCE_INSUFFICIENT",
+          "policy": "baseline"
+        }
+      ]
+    }
+  ],
+  "outcome": {
+    "kind": "Rejected",
+    "reasons": [
+      "ASSURANCE_INSUFFICIENT"
+    ]
+  }
+}

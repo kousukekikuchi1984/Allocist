@@ -1,0 +1,35 @@
+{
+  "schema_version": "0.1",
+  "algorithm_version": "1",
+  "snapshot_id": "deferred",
+  "evaluated_at": 100,
+  "catalog_revision": "r1",
+  "task_id": "T1",
+  "policy_revisions": {
+    "baseline": "r1",
+    "terms": "t1"
+  },
+  "evaluations": [
+    {
+      "resource": "A",
+      "evidence": [
+        "availability",
+        "discovery"
+      ],
+      "disposition": "blocked",
+      "reasons": [
+        {
+          "code": "BUSY",
+          "metric": "availability"
+        }
+      ]
+    }
+  ],
+  "outcome": {
+    "kind": "Deferred",
+    "blocked": [
+      "A"
+    ],
+    "recheck_at": 105
+  }
+}

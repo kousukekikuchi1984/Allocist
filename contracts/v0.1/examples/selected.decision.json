@@ -1,0 +1,42 @@
+{
+  "schema_version": "0.1",
+  "algorithm_version": "1",
+  "snapshot_id": "selected",
+  "evaluated_at": 100,
+  "catalog_revision": "r1",
+  "task_id": "T1",
+  "policy_revisions": {
+    "baseline": "r1",
+    "terms": "t1"
+  },
+  "evaluations": [
+    {
+      "resource": "A",
+      "evidence": [
+        "availability",
+        "discovery"
+      ],
+      "disposition": "eligible",
+      "rank": [
+        {
+          "key": "subscription",
+          "quality": "static",
+          "value": 0
+        }
+      ],
+      "reasons": []
+    }
+  ],
+  "outcome": {
+    "kind": "Selected",
+    "binding": {
+      "resource": "A",
+      "agent": "agent1",
+      "model": "m",
+      "selector": "demo/m",
+      "provider": "vendor",
+      "account": "acct",
+      "profile": "isolated"
+    }
+  }
+}
