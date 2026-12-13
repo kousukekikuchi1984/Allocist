@@ -5,9 +5,11 @@
 //! validation entry point, [`validate_input`], returning either a
 //! normalized [`ValidatedInput`] snapshot or deterministic contract
 //! [`InputErrors`], plus pure per-account policy composition
-//! ([`ValidatedInput::compose_for_account`], module [`compose`]).
-//! It does **not** evaluate candidates, rank, route, or provide a
-//! CLI; those are issues #6-#8.
+//! ([`ValidatedInput::compose_for_account`], module [`compose`]) and
+//! candidate eligibility classification (module [`eligibility`],
+//! [`ValidatedInput::classify_all`]).
+//! It does **not** rank, choose outcomes, or provide a CLI; those
+//! are issues #7-#8.
 //!
 //! # Frozen rules enforced
 //!
@@ -83,6 +85,7 @@
 //!   path rather than per-field errors.
 
 pub mod compose;
+pub mod eligibility;
 pub mod error;
 pub mod ids;
 pub mod model;
@@ -93,6 +96,7 @@ mod validate;
 pub use compose::{
     compose_policy_for_account, CapabilityProvenance, ComposedAccountPolicy, ComposedProvenance,
 };
+pub use eligibility::{classify_all, classify_candidate};
 pub use error::{ErrorCode, InputErrors, ValidationError};
 pub use ids::{
     AccountId, AdapterVersionId, AgentId, Amount, ArithmeticError, CatalogRevision, ControlRefId,

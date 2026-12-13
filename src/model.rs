@@ -1188,6 +1188,13 @@ pub struct CandidateEvaluation {
     pub evidence: BTreeSet<Metric>,
     pub disposition: CandidateDisposition,
     pub reasons: Vec<EvaluationReason>,
+    /// For blocked candidates: the maximum of all known future
+    /// blocker times, present only when *every* blocker has a time.
+    /// Issue #7 filters this hint against the candidate's cutoff and
+    /// takes the minimum across blocked candidates. `None` for
+    /// eligible/excluded candidates and when any blocker is untimed —
+    /// a hint is never invented from missing evidence.
+    pub recheck_hint: Option<Amount>,
     pub rank: Vec<RankContribution>,
 }
 
