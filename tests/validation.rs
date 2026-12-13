@@ -806,6 +806,7 @@ fn composed_and_candidate_types_consumable_without_reparsing() {
             policy: Some(allocist::PolicyId::try_new("baseline").unwrap()),
             metric: None,
         }],
+        recheck_hint: None,
         rank: vec![RankContribution {
             key: PreferenceKey::Subscription,
             quality: RankQuality::Static,
