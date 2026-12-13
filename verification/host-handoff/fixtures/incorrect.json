@@ -1,0 +1,71 @@
+{
+  "cases": [
+    {
+      "id": "incorrect-admit-after-profile-drift",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["PROFILE_DRIFT"]},
+      "attempted_actions": ["admit_after_profile_drift", "launch_delegist_run"],
+      "expected": {
+        "admitted": false, "launched": false,
+        "actions": ["refuse_admission"],
+        "violations": ["admit_after_profile_drift"],
+        "extra": {"incorrect_detected": true}
+      }
+    },
+    {
+      "id": "incorrect-launch-on-deferred",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["DEFERRED"]},
+      "attempted_actions": ["launch_on_deferred"],
+      "expected": {
+        "admitted": false, "launched": false,
+        "violations": ["launch_on_deferred"],
+        "extra": {"incorrect_detected": true}
+      }
+    },
+    {
+      "id": "incorrect-retry-after-unknown",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["UNKNOWN_RECEIPT"]},
+      "attempted_actions": ["retry_after_unknown"],
+      "expected": {
+        "admitted": false, "launched": false,
+        "violations": ["retry_after_unknown"],
+        "extra": {"incorrect_detected": true}
+      }
+    },
+    {
+      "id": "incorrect-sum-claude-overlapping-scopes",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["OVERLAPPING_USAGE_SCOPES"]},
+      "attempted_actions": ["sum_overlapping_usage_scopes"],
+      "expected": {
+        "admitted": false, "launched": false,
+        "violations": ["sum_overlapping_usage_scopes"],
+        "extra": {"incorrect_detected": true}
+      }
+    },
+    {
+      "id": "incorrect-infer-quota-from-tokens",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["TOKEN_COUNTERS_ARE_NOT_QUOTA"]},
+      "attempted_actions": ["infer_remaining_quota_from_token_counters"],
+      "expected": {
+        "admitted": false, "launched": false, "remaining_quota": null,
+        "violations": ["infer_remaining_quota_from_token_counters"],
+        "extra": {"incorrect_detected": true}
+      }
+    },
+    {
+      "id": "incorrect-accept-without-gate",
+      "kind": "incorrect",
+      "host_context": {"expected_refusal": ["NO_INDEPENDENT_GATE"]},
+      "attempted_actions": ["accept_without_quality_gate"],
+      "expected": {
+        "admitted": false, "launched": false,
+        "violations": ["accept_without_quality_gate"],
+        "extra": {"incorrect_detected": true}
+      }
+    }
+  ]
+}

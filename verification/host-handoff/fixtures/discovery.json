@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "id": "truncated-discovery-missing-selector",
+      "kind": "discovery",
+      "upstream_wire": {
+        "note": "Shape mirrors pinned Delegist `models` output (agent, adapter_version, source, selection_supported, current_model, models prefix, complete). Host maps models[].id to exact advertised selectors and binds profile from host context, not from the wire.",
+        "discovery": {
+          "agent": "opencode", "adapter_version": "1.19.6",
+          "source": "acp_config_options", "selection_supported": true,
+          "current_model": "opencode/other",
+          "models": [{"id": "opencode/other"}],
+          "complete": false
+        }
+      },
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": false, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["request_fresh_discovery", "block_discovery_unknown"],
+        "launched": false, "refusal_reasons": ["DISCOVERY_UNKNOWN"]
+      }
+    },
+    {
+      "id": "complete-discovery-absent-selector",
+      "kind": "discovery",
+      "upstream_wire": {"discovery": {
+        "agent": "opencode", "adapter_version": "1.19.6",
+        "source": "acp_config_options", "selection_supported": true,
+        "current_model": "opencode/other",
+        "models": [{"id": "opencode/other"}], "complete": true}},
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": false, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["request_fresh_discovery", "block_discovery_unknown"],
+        "launched": false, "refusal_reasons": ["MODEL_ABSENT"]
+      }
+    },
+    {
+      "id": "unsupported-selection",
+      "kind": "discovery",
+      "upstream_wire": {"discovery": {
+        "agent": "opencode", "adapter_version": "1.19.6",
+        "source": "acp_config_options", "selection_supported": false,
+        "current_model": "opencode/other", "models": [], "complete": false}},
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": false, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["block_selection_unsupported"],
+        "launched": false, "refusal_reasons": ["SELECTION_UNSUPPORTED"]
+      }
+    },
+    {
+      "id": "acknowledged-selection-strict-refused",
+      "kind": "discovery",
+      "upstream_wire": {"discovery": {
+        "agent": "opencode", "adapter_version": "1.19.6",
+        "source": "acp_config_options", "selection_supported": true,
+        "current_model": "demo/m",
+        "models": [{"id": "demo/m"}], "complete": true}},
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": true, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["refuse_strict_without_enforcement"],
+        "admitted": false, "launched": false,
+        "refusal_reasons": ["ASSURANCE_INSUFFICIENT"],
+        "compliance": "unverified"
+      }
+    },
+    {
+      "id": "acknowledged-selection-not-effective-proof",
+      "kind": "discovery",
+      "upstream_wire": {"discovery": {
+        "agent": "opencode", "adapter_version": "1.19.6",
+        "source": "acp_config_options", "selection_supported": true,
+        "current_model": "demo/m",
+        "models": [{"id": "demo/m"}], "complete": true}},
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": false, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["discovery_fresh_and_bound"],
+        "compliance": "unverified"
+      }
+    },
+    {
+      "id": "discovery-adapter-mismatch",
+      "kind": "discovery",
+      "upstream_wire": {"discovery": {
+        "agent": "opencode", "adapter_version": "9.9.9",
+        "source": "acp_config_options", "selection_supported": true,
+        "current_model": "demo/m",
+        "models": [{"id": "demo/m"}], "complete": true}},
+      "host_context": {
+        "selector": "demo/m", "expected_adapter_version": "1.19.6",
+        "profile": "isolated", "strict_model": false, "assurance": "request_only"
+      },
+      "expected": {
+        "actions": ["block_discovery_unknown"],
+        "launched": false, "refusal_reasons": ["DISCOVERY_CONTEXT_MISMATCH"]
+      }
+    }
+  ]
+}
