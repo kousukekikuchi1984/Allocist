@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, test, CLI replay)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format check
+        run: cargo fmt --check
+      - name: Clippy (warnings denied)
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Tests (validation, composition, eligibility, routing, CLI)
+        run: cargo test
+      - name: Build release binary
+        run: cargo build --release
+      - name: Frozen valid examples match published decisions
+        run: |
+          set -eu
+          for name in selected deferred rejected; do
+            ./target/release/allocist < "contracts/v0.1/examples/$name.input.json" > "/tmp/$name.actual.json"
+            python3 verification/oracle/compare.py "contracts/v0.1/examples/$name.decision.json" "/tmp/$name.actual.json"
+            python3 verification/oracle/compare.py --input "contracts/v0.1/examples/$name.input.json" --expected "/tmp/$name.actual.json"
+          done
+      - name: Frozen invalid examples exit 2 with canonical documents
+        run: |
+          set -eu
+          for name in wrong-type missing-account; do
+            if ./target/release/allocist < "contracts/v0.1/examples/$name.input.json" > "/tmp/$name.actual.json"; then
+              echo "expected exit 2 for $name" >&2
+              exit 1
+            fi
+            python3 verification/oracle/compare.py "contracts/v0.1/examples/$name.invalid.json" "/tmp/$name.actual.json"
+          done
+      - name: Deliberately wrong CLI output is detected
+        run: |
+          set -eu
+          sed 's/"resource":"A"/"resource":"Z"/' /tmp/selected.actual.json > /tmp/selected.wrong.json
+          if python3 verification/oracle/compare.py contracts/v0.1/examples/selected.decision.json /tmp/selected.wrong.json; then
+            echo "comparison failed to detect the deliberate error" >&2
+            exit 1
+          fi
+          echo "deliberate mismatch correctly detected"
+      - name: Replay bytes are timezone independent
+        run: |
+          set -eu
+          TZ=Pacific/Kiritimati ./target/release/allocist < contracts/v0.1/examples/selected.input.json > /tmp/tz-a.json
+          TZ=America/New_York ./target/release/allocist < contracts/v0.1/examples/selected.input.json > /tmp/tz-b.json
+          cmp /tmp/tz-a.json /tmp/tz-b.json
+
+  msrv:
+    name: Rust MSRV (1.70) tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.70
+      - name: Tests on declared MSRV
+        run: cargo test
+
+  verification:
+    name: Independent verification (oracle + host handoff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Independent small-catalog oracle
+        run: python3 verification/oracle/run_tests.py
+      - name: Host handoff fixtures
+        run: python3 verification/host-handoff/run_tests.py
