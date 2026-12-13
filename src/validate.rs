@@ -356,9 +356,9 @@ where
 {
     let entries = as_object(v, path, errors)?;
     let kind_path = join(path, "kind");
-    let kind = match required(entries, "kind", path, errors) {
-        Some(kv) => as_string(kv, &kind_path, errors)?.to_owned(),
-        None => return None,
+    let kind = {
+        let kv = required(entries, "kind", path, errors)?;
+        as_string(kv, &kind_path, errors)?.to_owned()
     };
     match kind.as_str() {
         "observed" | "estimated" => {

@@ -111,23 +111,41 @@ def _compose(snapshot, account_id):
                 out[key] = s if out[key] is None else (out[key] & s)
         out["deny"] |= set(hard.get("deny", []))
         if "quota_reserve" in hard:
-            out["quota_reserve"] = max(out["quota_reserve"] or 0,
-                                       hard["quota_reserve"])
-            out["_quota_from"] = pid
+            # Smallest policy ID among layers attaining the maximum.
+            if out["quota_reserve"] is None or hard["quota_reserve"] > out["quota_reserve"] \
+                    or (hard["quota_reserve"] == out["quota_reserve"]
+                        and pid < out.get("_quota_from", pid)):
+                out["quota_reserve"] = hard["quota_reserve"]
+                out["_quota_from"] = pid
         if "spend_cap" in hard:
-            if out["spend_cap"] is None or hard["spend_cap"] < out["spend_cap"]:
+            # Smallest policy ID among layers attaining the minimum.
+            if out["spend_cap"] is None or hard["spend_cap"] < out["spend_cap"] \
+                    or (hard["spend_cap"] == out["spend_cap"]
+                        and pid < out.get("_cap_from", pid)):
                 out["spend_cap"] = hard["spend_cap"]
                 out["_cap_from"] = pid
         if hard.get("strict_model"):
+            if not out["strict_model"] or pid < out.get("_strict_from", pid):
+                out["_strict_from"] = pid
             out["strict_model"] = True
         if hard.get("forbid_metered"):
+            if not out["forbid_metered"] or pid < out.get("_forbid_from", pid):
+                out["_forbid_from"] = pid
             out["forbid_metered"] = True
         if hard.get("require_budget"):
+            if not out["require_budget"] or pid < out.get("_require_budget_from", pid):
+                out["_require_budget_from"] = pid
             out["require_budget"] = True
         for key in ("earliest_start", "latest_start"):
             if key in hard:
                 cur = out[key]
                 nxt = hard[key]
+                from_key = "_earliest_from" if key == "earliest_start" else "_latest_from"
+                attains = cur is None or (key == "earliest_start" and nxt > cur) \
+                    or (key == "latest_start" and nxt < cur) \
+                    or (nxt == cur and pid < out.get(from_key, pid))
+                if attains:
+                    out[from_key] = pid
                 out[key] = (max(cur, nxt) if key == "earliest_start"
                             else min(cur, nxt)) if cur is not None else nxt
         req = hard.get("requires", {})
@@ -231,13 +249,22 @@ def evaluate(snapshot):
         blocker_times = {}
 
         def exclude(code, policy=None, metric=None):
-            if code not in exclusions:
-                reason = {"code": code}
-                if policy:
-                    reason["policy"] = policy
-                if metric:
-                    reason["metric"] = metric
+            # One reason per code: prefer a policy-attributed reason,
+            # then the smallest policy ID, then smallest metric
+            # (frozen contracts README: smallest ID on equal binding).
+            reason = {"code": code}
+            if policy:
+                reason["policy"] = policy
+            if metric:
+                reason["metric"] = metric
+            existing = exclusions.get(code)
+            if existing is None:
                 exclusions[code] = reason
+            else:
+                rank = lambda x: (x.get("policy") is None, x.get("policy", ""),
+                                  x.get("metric", ""))
+                if rank(reason) < rank(existing):
+                    exclusions[code] = reason
 
         def block(code, metric=None, time=None):
             if code not in blockers:
@@ -275,11 +302,8 @@ def evaluate(snapshot):
         # --- capability / identity -----------------------------------
         missing = _cap_satisfied(rcaps, composed["required"])
         if missing:
-            pol = None
-            for pid, h in composed["layer_hard"]:
-                if _cap_satisfied(rcaps, h.get("requires", {})):
-                    pol = pid
-                    break
+            pol = _smallest([(pid, h) for pid, h in composed["layer_hard"]
+                             if _cap_satisfied(rcaps, h.get("requires", {}))])
             exclude("CAPABILITY_MISSING", pol)
         if task.get("model") is not None and r["model"] != task["model"]:
             exclude("MODEL_MISMATCH")
@@ -294,10 +318,18 @@ def evaluate(snapshot):
                        composed["latest_start"]]
         earliest = max([v for v in earliest_vals if v is not None], default=None)
         latest = min([v for v in latest_vals if v is not None], default=None)
+        def window_policy(bound, composed_bound, from_key):
+            if bound is not None and composed_bound is not None and bound == composed_bound:
+                return composed.get(from_key)
+            return None
+
         if earliest is not None and latest is not None and earliest >= latest:
-            exclude("WINDOW_EMPTY")
+            pol = window_policy(earliest, composed["earliest_start"], "_earliest_from") \
+                or window_policy(latest, composed["latest_start"], "_latest_from")
+            exclude("WINDOW_EMPTY", pol)
         elif latest is not None and evaluated_at >= latest:
-            exclude("DEADLINE_REACHED")
+            exclude("DEADLINE_REACHED",
+                    window_policy(latest, composed["latest_start"], "_latest_from"))
         elif earliest is not None and evaluated_at < earliest:
             block("TOO_EARLY", time=earliest)
 
@@ -362,7 +394,8 @@ def evaluate(snapshot):
             budget_fact = budgets.get(r["account"])
             bkind, bval, _ = _normalize(budget_fact, evaluated_at)
             if not r.get("charge_control"):
-                exclude("CHARGE_UNSUPPORTED", metric="ceiling")
+                pol = composed.get("_cap_from") or composed.get("_require_budget_from")
+                exclude("CHARGE_UNSUPPORTED", pol, metric="ceiling")
             elif ckind != "observed":
                 block("CEILING_UNKNOWN", metric="ceiling")
             elif composed["spend_cap"] is not None and cval > composed["spend_cap"]:
@@ -385,7 +418,8 @@ def evaluate(snapshot):
                     [(f"/policies/{composed.get('_quota_from')}/hard/quota_reserve",
                       "OVERFLOW")])
             if not r.get("pool"):
-                exclude("QUOTA_UNSUPPORTED", metric="quota")
+                exclude("QUOTA_UNSUPPORTED", composed.get("_quota_from"),
+                        metric="quota")
             else:
                 qkind, qval, _ = _normalize(quotas.get(r["pool"]), evaluated_at)
                 if qkind != "observed":

@@ -187,6 +187,20 @@ fn window_boundaries() {
     let mut spec = Spec::default();
     spec.resources[0].window(Some(120), Some(120));
     assert_eq!(codes(&one(&spec, "A")), vec!["WINDOW_EMPTY"]);
+
+    // Deadline bound supplied by a policy layer carries its ID.
+    let mut spec = Spec::default();
+    spec.project = Some("\"latest_start\": 100".into());
+    let ev = one(&spec, "A");
+    assert_eq!(codes(&ev), vec!["DEADLINE_REACHED"]);
+    assert_eq!(
+        reason(&ev, "DEADLINE_REACHED")
+            .policy
+            .as_ref()
+            .unwrap()
+            .as_str(),
+        "proj"
+    );
 }
 
 #[test]
@@ -265,6 +279,14 @@ fn monetary_checks() {
     spec.resources[0].charge = false;
     let ev = one(&spec, "A");
     assert_eq!(codes(&ev), vec!["CHARGE_UNSUPPORTED"]);
+    assert_eq!(
+        reason(&ev, "CHARGE_UNSUPPORTED")
+            .policy
+            .as_ref()
+            .unwrap()
+            .as_str(),
+        "baseline"
+    );
     assert!(ev.evidence.contains(&allocist::Metric::Ceiling));
 
     // Control configured but ceiling reading missing/estimated: blocked.
@@ -343,7 +365,16 @@ fn quota_checks_shared_and_optional() {
     // No pool configured while quota is required: excluded.
     let mut spec = quota_spec();
     spec.resources[0].pool = None;
-    assert_eq!(codes(&one(&spec, "A")), vec!["QUOTA_UNSUPPORTED"]);
+    let ev = one(&spec, "A");
+    assert_eq!(codes(&ev), vec!["QUOTA_UNSUPPORTED"]);
+    assert_eq!(
+        reason(&ev, "QUOTA_UNSUPPORTED")
+            .policy
+            .as_ref()
+            .unwrap()
+            .as_str(),
+        "baseline"
+    );
 
     // Shared pool: one stored balance, evaluated per candidate,
     // never consumed across candidates in one snapshot.
