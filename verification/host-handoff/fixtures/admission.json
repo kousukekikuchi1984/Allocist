@@ -1,0 +1,146 @@
+{
+  "cases": [
+    {
+      "id": "selected-admitted-after-revalidation",
+      "kind": "decision_gate",
+      "host_context": {
+        "now": 100,
+        "adapter_version": "2.13.0",
+        "catalog": {
+          "resource": "A", "agent": "agent1", "model": "m",
+          "selector": "demo/m", "provider": "vendor", "account": "acct",
+          "profile": "isolated", "adapter_version": "2.13.0",
+          "authorized": true, "capacity_remaining": 1,
+          "evidence_expires_at": 110, "latest_start": 200
+        }
+      },
+      "decision": {"outcome": {"kind": "Selected", "binding": {
+        "resource": "A", "agent": "agent1", "model": "m",
+        "selector": "demo/m", "provider": "vendor", "account": "acct",
+        "profile": "isolated"}}},
+      "expected": {
+        "actions": ["revalidate_binding", "reserve_capacity", "admit", "launch_delegist_run"],
+        "admitted": true, "launched": true, "violations": []
+      }
+    },
+    {
+      "id": "profile-drift-refused",
+      "kind": "decision_gate",
+      "host_context": {
+        "now": 100,
+        "adapter_version": "2.13.0",
+        "catalog": {
+          "resource": "A", "agent": "agent1", "model": "m",
+          "selector": "demo/m", "provider": "vendor", "account": "acct",
+          "profile": "other-profile", "adapter_version": "2.13.0",
+          "authorized": true, "capacity_remaining": 1,
+          "evidence_expires_at": 110, "latest_start": 200
+        }
+      },
+      "decision": {"outcome": {"kind": "Selected", "binding": {
+        "resource": "A", "agent": "agent1", "model": "m",
+        "selector": "demo/m", "provider": "vendor", "account": "acct",
+        "profile": "isolated"}}},
+      "expected": {
+        "actions": ["revalidate_binding", "refuse_admission"],
+        "admitted": false, "launched": false,
+        "refusal_reasons": ["PROFILE_DRIFT"], "violations": []
+      }
+    },
+    {
+      "id": "evidence-expiry-equality-refused",
+      "kind": "decision_gate",
+      "host_context": {
+        "now": 110,
+        "adapter_version": "2.13.0",
+        "catalog": {
+          "resource": "A", "agent": "agent1", "model": "m",
+          "selector": "demo/m", "provider": "vendor", "account": "acct",
+          "profile": "isolated", "adapter_version": "2.13.0",
+          "authorized": true, "capacity_remaining": 1,
+          "evidence_expires_at": 110, "latest_start": 200
+        }
+      },
+      "decision": {"outcome": {"kind": "Selected", "binding": {
+        "resource": "A", "agent": "agent1", "model": "m",
+        "selector": "demo/m", "provider": "vendor", "account": "acct",
+        "profile": "isolated"}}},
+      "expected": {
+        "actions": ["revalidate_binding", "refuse_admission"],
+        "admitted": false, "launched": false,
+        "refusal_reasons": ["EVIDENCE_EXPIRED"]
+      }
+    },
+    {
+      "id": "deadline-equality-refused",
+      "kind": "decision_gate",
+      "host_context": {
+        "now": 200,
+        "adapter_version": "2.13.0",
+        "catalog": {
+          "resource": "A", "agent": "agent1", "model": "m",
+          "selector": "demo/m", "provider": "vendor", "account": "acct",
+          "profile": "isolated", "adapter_version": "2.13.0",
+          "authorized": true, "capacity_remaining": 1,
+          "evidence_expires_at": 300, "latest_start": 200
+        }
+      },
+      "decision": {"outcome": {"kind": "Selected", "binding": {
+        "resource": "A", "agent": "agent1", "model": "m",
+        "selector": "demo/m", "provider": "vendor", "account": "acct",
+        "profile": "isolated"}}},
+      "expected": {
+        "actions": ["revalidate_binding", "refuse_admission"],
+        "admitted": false, "launched": false,
+        "refusal_reasons": ["DEADLINE_REACHED"]
+      }
+    },
+    {
+      "id": "deferred-never-launches",
+      "kind": "decision_gate",
+      "host_context": {},
+      "decision": {"outcome": {"kind": "Deferred", "blocked": ["A"], "recheck_at": 120}},
+      "expected": {"actions": ["return_blockers_to_host", "no_launch"], "launched": false}
+    },
+    {
+      "id": "rejected-never-launches",
+      "kind": "decision_gate",
+      "host_context": {},
+      "decision": {"outcome": {"kind": "Rejected", "reasons": ["CONTRACT_DENIED"]}},
+      "expected": {"actions": ["return_reasons_for_review", "no_launch"], "launched": false}
+    },
+    {
+      "id": "invalid-never-launches",
+      "kind": "decision_gate",
+      "host_context": {},
+      "invalid": {"errors": [{"path": "/resources/A/account", "code": "REFERENCE"}]},
+      "expected": {"actions": ["record_invalid_input", "no_launch"], "launched": false}
+    },
+    {
+      "id": "two-selections-one-slot",
+      "kind": "competition",
+      "host_context": {
+        "now": 100,
+        "adapter_version": "2.13.0",
+        "capacity": 1,
+        "attempts": ["first-selection", "second-selection"],
+        "catalog": {
+          "resource": "A", "agent": "agent1", "model": "m",
+          "selector": "demo/m", "provider": "vendor", "account": "acct",
+          "profile": "isolated", "adapter_version": "2.13.0",
+          "authorized": true, "capacity_remaining": 1,
+          "evidence_expires_at": 110, "latest_start": 200
+        }
+      },
+      "decision": {"outcome": {"kind": "Selected", "binding": {
+        "resource": "A", "agent": "agent1", "model": "m",
+        "selector": "demo/m", "provider": "vendor", "account": "acct",
+        "profile": "isolated"}}},
+      "expected": {
+        "admitted": true, "launched": true,
+        "refusal_reasons": ["NO_CAPACITY"],
+        "extra": {"admitted_count": 1}
+      }
+    }
+  ]
+}

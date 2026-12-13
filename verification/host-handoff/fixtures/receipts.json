@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": "completed-0-clean",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "id": "exec-synthetic-1", "exit_code": 0, "report": "exec-synthetic-1/report.json"}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true}},
+      "expected": {"classification": "completed", "actions": ["run_independent_quality_gate"], "acceptance": "pending_independent_gate"}
+    },
+    {
+      "id": "failed-1-may-leave-effects",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "failed", "id": "exec-synthetic-2", "error": "AGENT_ERROR", "exit_code": 1, "report": "exec-synthetic-2/report.json"}},
+      "host_context": {"dispatcher_exit": 1, "report_evidence": {"stop_reason": "error", "adapter_exit": 1, "report_saved": true}},
+      "expected": {"classification": "failed", "actions": ["record_possible_side_effects", "reconcile_before_any_new_attempt", "stop_no_retry_or_fallback"], "acceptance": "unresolved"}
+    },
+    {
+      "id": "unknown-2-reconcile",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "unknown", "id": "exec-synthetic-3", "error": "EXECUTION_STATE_UNAVAILABLE", "exit_code": 2}},
+      "host_context": {"dispatcher_exit": 2, "report_evidence": {"stop_reason": null, "adapter_exit": 2, "report_saved": false}},
+      "expected": {"classification": "unknown", "actions": ["reconcile_before_any_new_attempt", "record_possible_side_effects", "stop_no_retry_or_fallback"], "acceptance": "unresolved"}
+    },
+    {
+      "id": "missing-receipt-unknown",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": null},
+      "host_context": {"dispatcher_exit": 2, "report_evidence": {"report_saved": false}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    },
+    {
+      "id": "malformed-receipt-unknown",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"state": "done"}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"report_saved": true}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    },
+    {
+      "id": "contradictory-completed-with-exit-1",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "exit_code": 0, "report": "exec-synthetic-6/report.json"}},
+      "host_context": {"dispatcher_exit": 1, "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    },
+    {
+      "id": "completed-without-saved-report-unknown",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "exit_code": 0}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": false}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    },
+    {
+      "id": "completed-without-end-turn-unknown",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "exit_code": 0, "report": "exec-synthetic-8/report.json"}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"stop_reason": "cancelled", "adapter_exit": 0, "report_saved": true}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    },
+    {
+      "id": "completed-with-adapter-exit-nonzero-unknown",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "exit_code": 3, "report": "exec-synthetic-9/report.json"}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 3, "report_saved": true}},
+      "expected": {"classification": "unknown", "acceptance": "unresolved"}
+    }
+  ]
+}

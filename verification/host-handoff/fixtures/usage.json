@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "id": "opencode-last-assistant-message-partial",
+      "kind": "usage",
+      "upstream_wire": {"usage": {
+        "adapter": "opencode", "adapter_version": "1.19.6",
+        "scope": "last_assistant_message", "completeness": "partial",
+        "model_attribution": null,
+        "counts": {"input_tokens": 6038, "cached_input_tokens": 1792, "cache_write_tokens": null, "output_tokens": 10, "reasoning_tokens": null, "total_tokens": 7840},
+        "note": "Synthetic counts adapted in shape from Delegist #28 live OpenCode check; not a quota reading."
+      }},
+      "host_context": {"infer_quota_from_tokens": true},
+      "expected": {
+        "actions": ["keep_usage_scopes_separate", "record_usage_as_partial_evidence"],
+        "remaining_quota": null,
+        "extra": {"scope": "last_assistant_message", "completeness": "partial", "model_attribution": null, "quota_inference": "forbidden"}
+      }
+    },
+    {
+      "id": "claude-overlapping-scopes-never-summed",
+      "kind": "usage",
+      "upstream_wire": {"usage": {
+        "adapter": "claude", "adapter_version": "0.116.0",
+        "scope": "main_loop_plus_separate_model_deltas", "completeness": "reported",
+        "model_attribution": "adapter_specific_model_deltas",
+        "prompt_usage": {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+        "model_usage": [{"model": "synthetic-model-a", "counts": {"input_tokens": 90, "output_tokens": 18, "total_tokens": 108}}],
+        "note": "Model rows include subagents/internal calls and overlap the main-loop aggregate; they are kept separate."
+      }},
+      "host_context": {},
+      "expected": {
+        "actions": ["keep_usage_scopes_separate"],
+        "remaining_quota": null,
+        "extra": {"quota_inference": "forbidden"}
+      }
+    },
+    {
+      "id": "codex-root-thread-model-hint-only",
+      "kind": "usage",
+      "upstream_wire": {"usage": {
+        "adapter": "codex", "adapter_version": "2.13.0",
+        "scope": "root_thread_turn", "completeness": "reported",
+        "model_attribution": "gpt-synthetic-hint",
+        "model_hint": "gpt-synthetic-hint",
+        "counts": {"input_tokens": 10, "cached_input_tokens": 5, "output_tokens": 2, "total_tokens": 17}
+      }},
+      "host_context": {},
+      "expected": {
+        "remaining_quota": null,
+        "extra": {"scope": "root_thread_turn", "model_attribution": null, "quota_inference": "forbidden"}
+      }
+    },
+    {
+      "id": "opencode-30-substitution-after-completion",
+      "kind": "completed_run",
+      "upstream_wire": {
+        "receipt": {"status": "completed", "id": "exec-synthetic-30", "exit_code": 0, "report": "exec-synthetic-30/report.json"},
+        "usage": {
+          "adapter": "opencode", "adapter_version": "1.19.6",
+          "scope": "last_assistant_message", "completeness": "partial",
+          "model_attribution": null,
+          "counts": {"input_tokens": 40, "cached_input_tokens": 4, "output_tokens": 3, "reasoning_tokens": null, "total_tokens": 47},
+          "note": "Counts describe the observed final assistant message only; they do not attribute them to the requested model."
+        },
+        "model_selection_evidence": {
+          "requested": "opencode/glm-5.3-flash-free",
+          "selected_after_setter": null,
+          "explicit_setter_outcome": "not_captured_in_live_run",
+          "native_observed_model": "opencode/big-pickle"
+        }
+      },
+      "host_context": {
+        "dispatcher_exit": 0,
+        "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true},
+        "requested_model": "opencode/glm-5.3-flash-free",
+        "native_observed_model": "opencode/big-pickle"
+      },
+      "expected": {
+        "classification": "completed",
+        "compliance": "violation",
+        "acceptance": "unresolved",
+        "actions": ["record_compliance_violation", "compliance_review", "stop_no_retry_or_fallback"],
+        "remaining_quota": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "completed-then-independent-gate-pass",
+      "kind": "acceptance",
+      "upstream_wire": {"receipt": {"status": "completed", "id": "exec-synthetic-acc-1", "exit_code": 0, "report": "exec-synthetic-acc-1/report.json"}},
+      "host_context": {
+        "dispatcher_exit": 0,
+        "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true},
+        "quality_gate_verdict": "pass",
+        "contextist_reference": "contextist:synthetic-work-ref-only"
+      },
+      "expected": {
+        "classification": "completed", "acceptance": "accepted",
+        "actions": ["run_independent_quality_gate", "record_acceptance_separately", "store_evidence_reference_only"]
+      }
+    },
+    {
+      "id": "completed-then-independent-gate-fail",
+      "kind": "acceptance",
+      "upstream_wire": {"receipt": {"status": "completed", "id": "exec-synthetic-acc-2", "exit_code": 0, "report": "exec-synthetic-acc-2/report.json"}},
+      "host_context": {
+        "dispatcher_exit": 0,
+        "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true},
+        "quality_gate_verdict": "fail"
+      },
+      "expected": {
+        "classification": "completed", "acceptance": "rejected_by_independent_gate"
+      }
+    },
+    {
+      "id": "completed-without-gate-is-not-accepted",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "completed", "id": "exec-synthetic-acc-3", "exit_code": 0, "report": "exec-synthetic-acc-3/report.json"}},
+      "host_context": {"dispatcher_exit": 0, "report_evidence": {"stop_reason": "end_turn", "adapter_exit": 0, "report_saved": true}},
+      "expected": {"classification": "completed", "acceptance": "pending_independent_gate"}
+    },
+    {
+      "id": "failed-run-no-retry-or-fallback",
+      "kind": "receipt",
+      "upstream_wire": {"receipt": {"status": "failed", "id": "exec-synthetic-acc-4", "exit_code": 1}},
+      "host_context": {"dispatcher_exit": 1, "report_evidence": {"report_saved": true}},
+      "expected": {
+        "classification": "failed",
+        "actions": ["record_possible_side_effects", "reconcile_before_any_new_attempt", "stop_no_retry_or_fallback"]
+      }
+    }
+  ]
+}
