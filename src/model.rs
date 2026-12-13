@@ -1214,3 +1214,58 @@ impl CandidateDisposition {
         }
     }
 }
+
+/// Replay header echoed into every decision (issue #7).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoutingHeader {
+    pub snapshot_id: SnapshotId,
+    pub evaluated_at: Amount,
+    pub catalog_revision: CatalogRevision,
+    pub task_id: TaskId,
+    pub policy_revisions: BTreeMap<PolicyId, PolicyRevision>,
+}
+
+/// One code of a Rejected outcome's reason union. `NoResources` is
+/// the outcome-only code for an empty catalog and never appears as a
+/// per-candidate reason.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum RejectedReason {
+    NoResources,
+    Exclusion(ExclusionCode),
+}
+
+impl RejectedReason {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            RejectedReason::NoResources => "NO_RESOURCES",
+            RejectedReason::Exclusion(c) => c.as_str(),
+        }
+    }
+}
+
+/// The single routing outcome. Only `Selected` carries a binding.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RoutingOutcome {
+    Selected {
+        binding: ResourceBinding,
+    },
+    Deferred {
+        blocked: Vec<ResourceId>,
+        recheck_at: Option<Amount>,
+    },
+    Rejected {
+        reasons: Vec<RejectedReason>,
+    },
+}
+
+/// A complete, deterministic routing decision for one validated
+/// snapshot: replay header, every candidate's evaluation sorted by
+/// resource ID, and exactly one outcome. Produced by
+/// [`crate::routing::route`] (issue #7) and serializable to the
+/// canonical decision JSON consumed by issue #8.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoutingDecision {
+    pub header: RoutingHeader,
+    pub evaluations: Vec<CandidateEvaluation>,
+    pub outcome: RoutingOutcome,
+}

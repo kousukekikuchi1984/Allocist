@@ -89,6 +89,7 @@ pub mod eligibility;
 pub mod error;
 pub mod ids;
 pub mod model;
+pub mod routing;
 
 mod json;
 mod validate;
@@ -110,9 +111,11 @@ pub use model::{
     CandidateDisposition, CandidateEvaluation, CandidateFacts, Capabilities, ComposedPolicy,
     Discovery, DiscoveryFact, EvaluationReason, ExclusionCode, Fact, FactKind, FactSourceKind,
     HardRules, Metric, Model, Money, Plan, Policy, PolicyLayers, PolicyScope, PreferenceKey,
-    Provider, QuotaAmount, RankContribution, RankQuality, ReasonCode, Resource, ResourceBinding,
-    ResourceState, SnapshotState, Task, ValidatedInput,
+    Provider, QuotaAmount, RankContribution, RankQuality, ReasonCode, RejectedReason, Resource,
+    ResourceBinding, ResourceState, RoutingDecision, RoutingHeader, RoutingOutcome, SnapshotState,
+    Task, ValidatedInput,
 };
+pub use routing::route;
 
 /// Validate one Allocist 0.1 snapshot from raw bytes.
 ///
