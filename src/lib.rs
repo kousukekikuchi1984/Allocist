@@ -1,12 +1,13 @@
-//! Allocist v0.1 typed input validation (schema 0.1, algorithm 1).
+//! Allocist v0.1 typed inputs, validation and policy composition
+//! (schema 0.1, algorithm 1).
 //!
-//! This crate implements issue A3 only: a documented byte-oriented
+//! This crate implements issues A3 and A4: a documented byte-oriented
 //! validation entry point, [`validate_input`], returning either a
 //! normalized [`ValidatedInput`] snapshot or deterministic contract
-//! [`InputErrors`]. It does **not** compose policies, evaluate
-//! candidates, rank, route, or provide a CLI; those are issues
-//! #5-#8. The shared [`ComposedPolicy`] and [`CandidateEvaluation`]
-//! types those consumers need are published here as data carriers.
+//! [`InputErrors`], plus pure per-account policy composition
+//! ([`ValidatedInput::compose_for_account`], module [`compose`]).
+//! It does **not** evaluate candidates, rank, route, or provide a
+//! CLI; those are issues #6-#8.
 //!
 //! # Frozen rules enforced
 //!
@@ -81,6 +82,7 @@
 //!   non-object roots report a single `SHAPE` error at the document
 //!   path rather than per-field errors.
 
+pub mod compose;
 pub mod error;
 pub mod ids;
 pub mod model;
@@ -88,6 +90,9 @@ pub mod model;
 mod json;
 mod validate;
 
+pub use compose::{
+    compose_policy_for_account, CapabilityProvenance, ComposedAccountPolicy, ComposedProvenance,
+};
 pub use error::{ErrorCode, InputErrors, ValidationError};
 pub use ids::{
     AccountId, AdapterVersionId, AgentId, Amount, ArithmeticError, CatalogRevision, ControlRefId,
