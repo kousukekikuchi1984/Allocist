@@ -1,8 +1,15 @@
 # Allocist
 
-**Policy-driven compute allocation for coding agents.**
+```mermaid
+flowchart LR
+  T["Task + available compute"] --> E["Filter · required capabilities and security"]
+  E --> P["Rank · quotas, budget and policy"]
+  P --> D["Proposed output · routing decision"]
+```
 
-Allocist is a planned vendor-neutral AI compute scheduler designed to allocate tasks across coding agents, models, providers, and billing accounts according to user-defined policies.
+**Design-stage project for policy-based compute allocation.**
+
+The design covers how to choose among coding agents, models, providers, and billing accounts. The diagram shows the proposed routing flow. This repository currently documents the design.
 
 ## Motivation
 
@@ -29,13 +36,11 @@ Allocist aims to treat AI compute resources as interchangeable resources, allowi
 - **Vendor neutrality:** No dependency on a specific agent, provider, or orchestrator.
 - **Composition over reinvention:** Integrate with existing dispatchers and execution runtimes.
 
-## Relationship with Delegist
+## Software Factory projects
 
-Allocist determines **where and when** a task should be executed.
+Allocist would choose **where and when** a task should run. [Delegist](https://github.com/kousukekikuchi1984/Delegist) hands work to the selected coding agent. [Contextist](https://github.com/kousukekikuchi1984/Contextist) preserves the objectives, decisions, and evidence associated with the work.
 
-Delegist determines **how** a task is delegated to a coding agent.
-
-The two projects are intended to remain independent and composable.
+The three projects have independent responsibilities and can be composed by an orchestrator.
 
 ## Status
 
@@ -47,8 +52,3 @@ Its design will be informed by practical experience with Delegist and real-world
 
 Architecture, implementation details, and release schedules remain undecided.
 
----
-
-*Allocate intelligence, deterministically.*
-
-*Use LLMs for reasoning. Use deterministic software for resource management.*
