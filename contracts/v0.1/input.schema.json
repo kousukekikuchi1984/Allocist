@@ -1,0 +1,913 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Allocist 0.1 input",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+      "maxLength": 64
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "selector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workspace_write": {
+          "type": "boolean"
+        },
+        "tool_use": {
+          "type": "boolean"
+        },
+        "context_tokens": {
+          "$ref": "#/$defs/amount"
+        },
+        "exact_selection": {
+          "type": "boolean"
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "work_id": {
+          "$ref": "#/$defs/id"
+        },
+        "project": {
+          "$ref": "#/$defs/id"
+        },
+        "data_class": {
+          "$ref": "#/$defs/id"
+        },
+        "requires": {
+          "$ref": "#/$defs/capabilities"
+        },
+        "model": {
+          "$ref": "#/$defs/id"
+        },
+        "demand": {
+          "$ref": "#/$defs/amount"
+        },
+        "earliest_start": {
+          "$ref": "#/$defs/amount"
+        },
+        "latest_start": {
+          "$ref": "#/$defs/amount"
+        }
+      },
+      "required": [
+        "id",
+        "project",
+        "data_class",
+        "requires"
+      ]
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "launcher": {
+          "$ref": "#/$defs/id"
+        },
+        "adapter_version": {
+          "$ref": "#/$defs/id"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/capabilities"
+        }
+      },
+      "required": [
+        "launcher",
+        "adapter_version",
+        "capabilities"
+      ]
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "$ref": "#/$defs/capabilities"
+        }
+      },
+      "required": [
+        "capabilities"
+      ]
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "required": [
+        "service"
+      ]
+    },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "$ref": "#/$defs/id"
+        },
+        "plan": {
+          "enum": [
+            "subscription",
+            "metered"
+          ]
+        },
+        "contract": {
+          "$ref": "#/$defs/id"
+        },
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "provider",
+        "plan",
+        "contract",
+        "projects"
+      ]
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "agent": {
+          "$ref": "#/$defs/id"
+        },
+        "model": {
+          "$ref": "#/$defs/id"
+        },
+        "selector": {
+          "$ref": "#/$defs/selector"
+        },
+        "provider": {
+          "$ref": "#/$defs/id"
+        },
+        "account": {
+          "$ref": "#/$defs/id"
+        },
+        "profile": {
+          "$ref": "#/$defs/id"
+        },
+        "region": {
+          "$ref": "#/$defs/id"
+        },
+        "data_classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "terms": {
+          "$ref": "#/$defs/id"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/capabilities"
+        },
+        "pool": {
+          "$ref": "#/$defs/id"
+        },
+        "charge_control": {
+          "$ref": "#/$defs/id"
+        },
+        "assurance": {
+          "oneOf": [
+            {
+              "const": "request_only"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enforced_by": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "enforced_by"
+              ]
+            }
+          ]
+        },
+        "earliest_start": {
+          "$ref": "#/$defs/amount"
+        },
+        "latest_start": {
+          "$ref": "#/$defs/amount"
+        }
+      },
+      "required": [
+        "agent",
+        "model",
+        "selector",
+        "provider",
+        "account",
+        "profile",
+        "region",
+        "data_classes",
+        "terms",
+        "capabilities",
+        "assurance"
+      ]
+    },
+    "hard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "data_classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 256,
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "requires": {
+          "$ref": "#/$defs/capabilities"
+        },
+        "strict_model": {
+          "type": "boolean"
+        },
+        "forbid_metered": {
+          "type": "boolean"
+        },
+        "spend_cap": {
+          "$ref": "#/$defs/amount"
+        },
+        "require_budget": {
+          "type": "boolean"
+        },
+        "quota_reserve": {
+          "$ref": "#/$defs/amount"
+        },
+        "earliest_start": {
+          "$ref": "#/$defs/amount"
+        },
+        "latest_start": {
+          "$ref": "#/$defs/amount"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/id"
+        },
+        "scope": {
+          "enum": [
+            "organization",
+            "project",
+            "task",
+            "contract"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "hard": {
+          "$ref": "#/$defs/hard"
+        },
+        "preferences": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "subscription",
+              "lower_cost",
+              "greater_headroom"
+            ]
+          },
+          "maxItems": 3,
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "revision",
+        "scope",
+        "target",
+        "hard"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "contract"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "preferences"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "organization"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "hard": {
+                "required": [
+                  "allow",
+                  "data_classes"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "availability": {
+      "oneOf": [
+        {
+          "const": "ready"
+        },
+        {
+          "const": "disabled"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "busy": {
+              "const": true
+            },
+            "next_check": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "busy"
+          ]
+        }
+      ]
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "$ref": "#/$defs/id"
+        },
+        "adapter_version": {
+          "$ref": "#/$defs/id"
+        },
+        "selection_supported": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "advertised": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selector"
+          },
+          "maxItems": 64,
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "profile",
+        "adapter_version",
+        "selection_supported",
+        "complete",
+        "advertised"
+      ]
+    },
+    "balance_fact": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            },
+            "value": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "kind",
+            "source",
+            "as_of",
+            "expires_at",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "stale"
+            },
+            "previous_kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "kind",
+            "previous_kind",
+            "source",
+            "as_of",
+            "expires_at"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            },
+            "reason": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "availability_fact": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            },
+            "value": {
+              "$ref": "#/$defs/availability"
+            }
+          },
+          "required": [
+            "kind",
+            "source",
+            "as_of",
+            "expires_at",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "stale"
+            },
+            "previous_kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "kind",
+            "previous_kind",
+            "source",
+            "as_of",
+            "expires_at"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            },
+            "reason": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "discovery_fact": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            },
+            "value": {
+              "$ref": "#/$defs/discovery"
+            }
+          },
+          "required": [
+            "kind",
+            "source",
+            "as_of",
+            "expires_at",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "stale"
+            },
+            "previous_kind": {
+              "enum": [
+                "observed",
+                "estimated"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "as_of": {
+              "$ref": "#/$defs/amount"
+            },
+            "expires_at": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "kind",
+            "previous_kind",
+            "source",
+            "as_of",
+            "expires_at"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "unknown"
+            },
+            "reason": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "resources": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "availability": {
+                "$ref": "#/$defs/availability_fact"
+              },
+              "discovery": {
+                "$ref": "#/$defs/discovery_fact"
+              },
+              "cost": {
+                "$ref": "#/$defs/balance_fact"
+              },
+              "ceiling": {
+                "$ref": "#/$defs/balance_fact"
+              }
+            }
+          },
+          "maxProperties": 256
+        },
+        "budgets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/balance_fact"
+          },
+          "maxProperties": 256
+        },
+        "quotas": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "maxLength": 64
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/balance_fact"
+          },
+          "maxProperties": 256
+        }
+      },
+      "required": [
+        "resources",
+        "budgets",
+        "quotas"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "algorithm_version": {
+      "const": "1"
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/id"
+    },
+    "evaluated_at": {
+      "$ref": "#/$defs/amount"
+    },
+    "catalog_revision": {
+      "$ref": "#/$defs/id"
+    },
+    "task": {
+      "$ref": "#/$defs/task"
+    },
+    "organization": {
+      "$ref": "#/$defs/id"
+    },
+    "manifest": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 256,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "policies": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/policy"
+      },
+      "maxProperties": 256
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "maxLength": 3
+    },
+    "quota_unit": {
+      "$ref": "#/$defs/id"
+    },
+    "window": {
+      "$ref": "#/$defs/id"
+    },
+    "pools": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 256,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "state": {
+      "$ref": "#/$defs/state"
+    },
+    "agents": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/agent"
+      },
+      "maxProperties": 256
+    },
+    "models": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/model"
+      },
+      "maxProperties": 256
+    },
+    "providers": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/provider"
+      },
+      "maxProperties": 256
+    },
+    "accounts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/account"
+      },
+      "maxProperties": 256
+    },
+    "resources": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/resource"
+      },
+      "maxProperties": 256
+    }
+  },
+  "required": [
+    "schema_version",
+    "algorithm_version",
+    "snapshot_id",
+    "evaluated_at",
+    "catalog_revision",
+    "task",
+    "organization",
+    "manifest",
+    "policies",
+    "currency",
+    "quota_unit",
+    "window",
+    "pools",
+    "state",
+    "agents",
+    "models",
+    "providers",
+    "accounts",
+    "resources"
+  ]
+}

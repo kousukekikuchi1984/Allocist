@@ -1,0 +1,531 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Allocist 0.1 decision",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+      "maxLength": 64
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "selector": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "exclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "CONTRACT_DENIED",
+            "CAPABILITY_MISSING",
+            "MODEL_MISMATCH",
+            "SELECTION_UNSUPPORTED",
+            "ASSURANCE_INSUFFICIENT",
+            "WINDOW_EMPTY",
+            "DEADLINE_REACHED",
+            "DISABLED",
+            "METERED_DENIED",
+            "CHARGE_UNSUPPORTED",
+            "CAP_EXCEEDED",
+            "QUOTA_UNSUPPORTED"
+          ]
+        },
+        "policy": {
+          "$ref": "#/$defs/id"
+        },
+        "metric": {
+          "enum": [
+            "availability",
+            "discovery",
+            "ceiling",
+            "cost",
+            "budget",
+            "quota"
+          ]
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "DISCOVERY_UNKNOWN",
+            "MODEL_ABSENT",
+            "TOO_EARLY",
+            "BUSY",
+            "AVAILABILITY_UNKNOWN",
+            "CEILING_UNKNOWN",
+            "BUDGET_UNKNOWN",
+            "BUDGET_LOW",
+            "QUOTA_UNKNOWN",
+            "QUOTA_LOW"
+          ]
+        },
+        "policy": {
+          "$ref": "#/$defs/id"
+        },
+        "metric": {
+          "enum": [
+            "availability",
+            "discovery",
+            "ceiling",
+            "cost",
+            "budget",
+            "quota"
+          ]
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "evaluation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "resource": {
+              "$ref": "#/$defs/id"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "availability",
+                  "discovery",
+                  "ceiling",
+                  "cost",
+                  "budget",
+                  "quota"
+                ]
+              },
+              "maxItems": 6,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "disposition": {
+              "const": "eligible"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/exclusion"
+              },
+              "maxItems": 0,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "rank": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "key": {
+                    "enum": [
+                      "subscription",
+                      "lower_cost",
+                      "greater_headroom"
+                    ]
+                  },
+                  "quality": {
+                    "enum": [
+                      "static",
+                      "observed",
+                      "estimated",
+                      "unknown"
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "key",
+                  "quality"
+                ]
+              },
+              "maxItems": 3,
+              "minItems": 0,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "resource",
+            "evidence",
+            "disposition",
+            "reasons",
+            "rank"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "resource": {
+              "$ref": "#/$defs/id"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "availability",
+                  "discovery",
+                  "ceiling",
+                  "cost",
+                  "budget",
+                  "quota"
+                ]
+              },
+              "maxItems": 6,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "disposition": {
+              "const": "excluded"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/exclusion"
+              },
+              "maxItems": 32,
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "resource",
+            "evidence",
+            "disposition",
+            "reasons"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "resource": {
+              "$ref": "#/$defs/id"
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "availability",
+                  "discovery",
+                  "ceiling",
+                  "cost",
+                  "budget",
+                  "quota"
+                ]
+              },
+              "maxItems": 6,
+              "minItems": 0,
+              "uniqueItems": true
+            },
+            "disposition": {
+              "const": "blocked"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/blocker"
+              },
+              "maxItems": 32,
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "resource",
+            "evidence",
+            "disposition",
+            "reasons"
+          ]
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "algorithm_version": {
+      "const": "1"
+    },
+    "snapshot_id": {
+      "$ref": "#/$defs/id"
+    },
+    "evaluated_at": {
+      "$ref": "#/$defs/amount"
+    },
+    "catalog_revision": {
+      "$ref": "#/$defs/id"
+    },
+    "task_id": {
+      "$ref": "#/$defs/id"
+    },
+    "policy_revisions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/id"
+      },
+      "maxProperties": 256
+    },
+    "evaluations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evaluation"
+      },
+      "maxItems": 256,
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "Selected"
+            },
+            "binding": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "resource": {
+                  "$ref": "#/$defs/id"
+                },
+                "agent": {
+                  "$ref": "#/$defs/id"
+                },
+                "model": {
+                  "$ref": "#/$defs/id"
+                },
+                "selector": {
+                  "$ref": "#/$defs/selector"
+                },
+                "provider": {
+                  "$ref": "#/$defs/id"
+                },
+                "account": {
+                  "$ref": "#/$defs/id"
+                },
+                "profile": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "resource",
+                "agent",
+                "model",
+                "selector",
+                "provider",
+                "account",
+                "profile"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "binding"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "Deferred"
+            },
+            "blocked": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "maxItems": 256,
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "recheck_at": {
+              "$ref": "#/$defs/amount"
+            }
+          },
+          "required": [
+            "kind",
+            "blocked"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "Rejected"
+            },
+            "reasons": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "CONTRACT_DENIED",
+                      "CAPABILITY_MISSING",
+                      "MODEL_MISMATCH",
+                      "SELECTION_UNSUPPORTED",
+                      "ASSURANCE_INSUFFICIENT",
+                      "WINDOW_EMPTY",
+                      "DEADLINE_REACHED",
+                      "DISABLED",
+                      "METERED_DENIED",
+                      "CHARGE_UNSUPPORTED",
+                      "CAP_EXCEEDED",
+                      "QUOTA_UNSUPPORTED"
+                    ]
+                  },
+                  "maxItems": 12,
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                {
+                  "const": [
+                    "NO_RESOURCES"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "reasons"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "algorithm_version",
+    "snapshot_id",
+    "evaluated_at",
+    "catalog_revision",
+    "task_id",
+    "policy_revisions",
+    "evaluations",
+    "outcome"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {
+              "kind": {
+                "const": "Selected"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evaluations": {
+            "contains": {
+              "properties": {
+                "disposition": {
+                  "const": "eligible"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {
+              "kind": {
+                "const": "Deferred"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evaluations": {
+            "contains": {
+              "properties": {
+                "disposition": {
+                  "const": "blocked"
+                }
+              }
+            },
+            "items": {
+              "not": {
+                "properties": {
+                  "disposition": {
+                    "const": "eligible"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "properties": {
+              "kind": {
+                "const": "Rejected"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "evaluations": {
+            "items": {
+              "properties": {
+                "disposition": {
+                  "const": "excluded"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
